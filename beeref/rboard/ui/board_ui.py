@@ -230,30 +230,6 @@ class StudyLevels(QtWidgets.QWidget):
             self.show_value(self.slider.value())
 
 
-class NoteHover(QtCore.QObject):
-    """Tracks which image with a note is under the pointer."""
-
-    def __init__(self, view):
-        super().__init__(view)
-        self.view = view
-        view.viewport().installEventFilter(self)
-
-    def eventFilter(self, obj, event):
-        if event.type() == QtCore.QEvent.Type.MouseMove:
-            item = self.view.rb_user_item_at(event.position().toPoint())
-            if not (isinstance(item, BeePixmapItem)
-                    and item.meta.get('note')):
-                item = None
-            if item is not self.view.note_hover_item:
-                self.view.note_hover_item = item
-                self.view.viewport().update()
-        elif event.type() == QtCore.QEvent.Type.Leave:
-            if self.view.note_hover_item is not None:
-                self.view.note_hover_item = None
-                self.view.viewport().update()
-        return False
-
-
 class BoardUIMixin:
     """Mixed into BeeGraphicsView (main board and sub boards)."""
 
@@ -268,8 +244,7 @@ class BoardUIMixin:
         self.home_bar = HomeBar(self, self.rb_bar_spec(), self.menu_host,
                                 self.settings)
         self.status_pill = StatusPill(self, self.home_bar)
-        self.note_hover_item = None
-        self.note_hover = NoteHover(self)
+        self.rb_notes_ready = True
         self.rb_init_links()
         self.pen_active = False
         self._pen_points = None
@@ -279,6 +254,8 @@ class BoardUIMixin:
         self.status_timer.timeout.connect(self.rb_update_status)
         self.scene.selectionChanged.connect(self.status_timer.start)
         self.scene.selectionChanged.connect(self.rb_note_selection)
+        # note callouts sit beside their image: repaint them whole
+        self.scene.selectionChanged.connect(self.viewport().update)
         self.scene.changed.connect(self._rb_scene_changed)
         tm().changed.connect(self.rb_on_theme_changed)
         self.rb_on_theme_changed()
@@ -1272,25 +1249,18 @@ class BoardUIMixin:
 
     def drawForeground(self, painter, rect):
         super().drawForeground(painter, rect)
-        if not hasattr(self, 'note_hover_item'):
+        if not hasattr(self, 'rb_notes_ready'):
             return
         self.rb_paint_links(painter)
-        show_all = self.settings.valueOrDefault('Appearance/show_notes')
-        items = []
-        if show_all:
+        # Notes stay hidden until their image is selected, unless the
+        # 'always show notes' setting is on
+        if self.settings.valueOrDefault('Appearance/show_notes'):
             items = [i for i in self.rb_images() if i.meta.get('note')]
         else:
-            selected = [i for i in self.rb_selected(images_only=True)
-                        if i.meta.get('note')]
-            if len(selected) <= 3:
-                items = selected
-            hover = self.note_hover_item
-            try:
-                if hover is not None and hover not in items and \
-                        hover.scene() is self.scene:
-                    items.append(hover)
-            except RuntimeError:  # the image was deleted
-                self.note_hover_item = None
+            items = [i for i in self.rb_selected(images_only=True)
+                     if i.meta.get('note')]
+            if len(items) > 3:  # a big selection would bury the board
+                items = []
         if not items:
             return
         painter.save()

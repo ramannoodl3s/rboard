@@ -526,7 +526,7 @@ class SettingsDialog(QtWidgets.QDialog):
                                  ('thick', 'thick')])),
             section_label('notes'),
             setting_check(s, 'Appearance/show_notes',
-                          'always show notes, not just on hover'),
+                          'always show notes, not just on selected images'),
             section_label('overlay'),
             FieldRow('overlay hotkey', self.hotkey_field(s),
                      'switches the overlay between letting clicks through '

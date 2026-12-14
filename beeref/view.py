@@ -192,7 +192,6 @@ class BeeGraphicsView(MainControlsMixin,
         self.cancel_active_modes()
         if getattr(self, 'subboards', None):
             self.subboards.clear()
-        self.note_hover_item = None
         self.scene.clear()
         self.undo_stack.clear()
         self.filename = None
