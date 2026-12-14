@@ -118,7 +118,6 @@ def _shared_settings():
     return _settings
 
 
-@register_item
 def _paint_note_badge(painter, rect):
     """R Board: a small note mark on images that have a note."""
     from beeref.rboard.ui import icons
@@ -133,6 +132,7 @@ def _paint_note_badge(painter, rect):
     painter.restore()
 
 
+@register_item
 class BeePixmapItem(BeeItemMixin, QtWidgets.QGraphicsPixmapItem):
     """Class for images added by the user."""
 
