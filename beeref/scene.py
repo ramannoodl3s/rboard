@@ -32,6 +32,29 @@ from beeref.selection import MultiSelectItem, RubberbandItem
 
 logger = logging.getLogger(__name__)
 
+# R Board: above this many items, 'optimal' arranging packs rows itself
+RPACK_LIMIT = 150
+
+
+def shelf_pack(sizes):
+    """Positions for (width, height) sizes in rows of about a square's
+    width, tallest first, so each row holds similar heights. Fast for
+    any number of items; positions line up with `sizes`."""
+    if not sizes:
+        return []
+    width = max(math.sqrt(sum(w * h for w, h in sizes)),
+                max(w for w, _ in sizes))
+    positions = [None] * len(sizes)
+    x = y = row_height = 0
+    for i in sorted(range(len(sizes)), key=lambda i: -sizes[i][1]):
+        w, h = sizes[i]
+        if x and x + w > width:
+            x, y, row_height = 0, y + row_height, 0
+        positions[i] = (x, y)
+        x += w
+        row_height = max(row_height, h)
+    return positions
+
 
 class BeeGraphicsScene(QtWidgets.QGraphicsScene):
     cursor_changed = QtCore.pyqtSignal(QtGui.QCursor)
@@ -270,6 +293,11 @@ class BeeGraphicsScene(QtWidgets.QGraphicsScene):
         width = math.ceil(math.sqrt(min_area))
 
         positions = None
+        if len(sizes) > RPACK_LIMIT:
+            # R Board: rpack takes minutes (and a lot of memory) on
+            # hundreds of mixed sizes, freezing the board; pack big
+            # drops into rows instead
+            positions = shelf_pack(sizes)
         while not positions:
             try:
                 positions = rpack.pack(
