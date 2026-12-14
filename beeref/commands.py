@@ -345,6 +345,7 @@ class SetItemMeta(QtGui.QUndoCommand):
                     for item in self.items]
         for item, value in zip(self.items, self.values):
             item.meta[self.key] = value
+            item.update()
 
     def undo(self):
         for item, value in zip(self.items, self.old):
@@ -352,6 +353,7 @@ class SetItemMeta(QtGui.QUndoCommand):
                 item.meta.pop(self.key, None)
             else:
                 item.meta[self.key] = value
+            item.update()
 
 
 class CropItem(QtGui.QUndoCommand):

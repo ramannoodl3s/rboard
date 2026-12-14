@@ -119,6 +119,20 @@ def _shared_settings():
 
 
 @register_item
+def _paint_note_badge(painter, rect):
+    """R Board: a small note mark on images that have a note."""
+    from beeref.rboard.ui import icons
+    box = painter.transform().mapRect(rect)
+    painter.save()
+    painter.resetTransform()
+    painter.setRenderHint(QtGui.QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QtGui.QColor(20, 20, 20, 190))
+    painter.drawRoundedRect(box, 4, 4)
+    icons.draw(painter, 'note', '#ffffff', box)
+    painter.restore()
+
+
 class BeePixmapItem(BeeItemMixin, QtWidgets.QGraphicsPixmapItem):
     """Class for images added by the user."""
 
@@ -591,8 +605,10 @@ class BeePixmapItem(BeeItemMixin, QtWidgets.QGraphicsPixmapItem):
                 from beeref.rboard import guides
                 guides.paint(painter, self.crop, guide_kinds)
             from beeref.rboard import plugins
-            if plugins.badges:
-                self._paint_badges(painter, plugins.badges_for(self))
+            paints = plugins.badges_for(self) if plugins.badges else []
+            if self.meta.get('note'):
+                paints.insert(0, _paint_note_badge)
+            self._paint_badges(painter, paints)
             self.paint_selectable(painter, option, widget)
 
     def _paint_badges(self, painter, paints):
